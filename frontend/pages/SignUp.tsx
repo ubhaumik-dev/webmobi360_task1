@@ -1,12 +1,13 @@
 import { useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 function Signup() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
-
+  const navigate = useNavigate();
   const handleSignup = async (e: any) => {
     e.preventDefault();
 
@@ -18,6 +19,7 @@ function Signup() {
       });
 
       setMessage(response.data.message);
+      navigate("/home")
     } catch (error: any) {
       setMessage(error.response?.data?.message || "Something went wrong");
     }

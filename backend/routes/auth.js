@@ -3,6 +3,7 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/Users");
+const Todo = require("../models/Todo")
 
 const router = express.Router();
 
@@ -105,4 +106,108 @@ router.post("/login", async (req, res) => {
   }
 });
 
+//ADD TODO
+router.post("/todos", async (req, res) => {
+  try {
+    const { title, description } = req.body;
+
+    const todo = new Todo({
+      title,
+      description
+    });
+
+    await todo.save();
+
+    res.status(201).json({
+      message: "Todo added successfully",
+      todo
+    });
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+//EDIT TODO
+router.put("/todos/:id", async (req, res) => {
+  try {
+    const { title, description } = req.body;
+
+    const todo = await Todo.findByIdAndUpdate(
+      req.params.id,
+      { title, description },
+      { new: true, runValidators: true }
+    );
+
+    if (!todo) {
+      return res.status(404).json({
+        message: "Todo not found"
+      });
+    }
+
+    res.json({
+      message: "Todo updated successfully",
+      todo
+    });
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+//DELETE TODO
+router.delete("/todos/:id", async (req, res) => {
+  try {
+    const todo = await Todo.findByIdAndDelete(req.params.id);
+
+    if (!todo) {
+      return res.status(404).json({
+        message: "Todo not found"
+      });
+    }
+
+    res.json({
+      message: "Todo deleted successfully"
+    });
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+//GET TODOS
+router.get("/todos", async (req, res) => {
+  try {
+    const todos = await Todo.find();
+
+    res.status(200).json(todos);
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+//TODO DONE
+router.patch("/todos/:id/done", async (req, res) => {
+  try {
+    const todo = await Todo.findByIdAndUpdate(
+      req.params.id,
+      { doneAt: new Date() },
+      { new: true }
+    );
+
+    if (!todo) {
+      return res.status(404).json({
+        message: "Todo not found"
+      });
+    }
+
+    res.json({
+      message: "Todo completed successfully",
+      todo
+    });
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
 module.exports = router;

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
-
+  const navigate = useNavigate();
   const handleLogin = async (e: any) => {
     e.preventDefault();
 
@@ -18,7 +18,7 @@ function Login() {
       });
 
       setMessage("Login successful!");
-
+      navigate('/home')
       // Save token
       localStorage.setItem("token", response.data.token);
     } catch (error: any) {
