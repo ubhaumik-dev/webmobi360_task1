@@ -4,6 +4,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/Users");
 const Todo = require("../models/Todo")
+const authMiddleware = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -106,38 +107,34 @@ router.post("/login", async (req, res) => {
   }
 });
 
-//ADD TODO
-router.post("/todos", async (req, res) => {
+//ADD TODO *
+
+router.post("/todos", authMiddleware, async (req, res) => {
   try {
     const { title, description } = req.body;
 
-    const todo = new Todo({
+    const todo = await Todo.create({
       title,
-      description
+      description,
+      userId: req.user.userId
     });
 
-    await todo.save();
-
-    res.status(201).json({
-      message: "Todo added successfully",
-      todo
-    });
+    res.status(201).json(todo);
 
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: error.message
+    });
   }
 });
 
-//EDIT TODO
-router.put("/todos/:id", async (req, res) => {
+// FETCH TODO TO EDIT TODO *
+router.get("/todos/:id", authMiddleware, async (req, res) => {
   try {
-    const { title, description } = req.body;
-
-    const todo = await Todo.findByIdAndUpdate(
-      req.params.id,
-      { title, description },
-      { new: true, runValidators: true }
-    );
+    const todo = await Todo.findOne({
+      _id: req.params.id,
+      userId: req.user.userId
+    });
 
     if (!todo) {
       return res.status(404).json({
@@ -145,20 +142,48 @@ router.put("/todos/:id", async (req, res) => {
       });
     }
 
-    res.json({
-      message: "Todo updated successfully",
-      todo
-    });
+    res.json(todo);
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+//update todo *
+router.put("/todos/:id", authMiddleware, async (req, res) => {
+  try {
+    const updatedTodo = await Todo.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        userId: req.user.userId
+      },
+      {
+        title: req.body.title,
+        description: req.body.description
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedTodo) {
+      return res.status(404).json({
+        message: "Todo not found"
+      });
+    }
+
+    res.json(updatedTodo);
 
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 });
 
-//DELETE TODO
-router.delete("/todos/:id", async (req, res) => {
+//DELETE TODO *
+
+router.delete("/todos/:id", authMiddleware, async (req, res) => {
   try {
-    const todo = await Todo.findByIdAndDelete(req.params.id);
+    const todo = await Todo.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user.userId
+    });
 
     if (!todo) {
       return res.status(404).json({
@@ -175,23 +200,33 @@ router.delete("/todos/:id", async (req, res) => {
   }
 });
 
-//GET TODOS
-router.get("/todos", async (req, res) => {
+//GET TODOS *
+router.get("/todos", authMiddleware, async (req, res) => {
   try {
-    const todos = await Todo.find();
+    const todos = await Todo.find({
+      userId: req.user.userId
+    });
 
-    res.status(200).json(todos);
+    res.json(todos);
 
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: error.message
+    });
   }
-});
-//TODO DONE
-router.patch("/todos/:id/done", async (req, res) => {
+}) 
+//TODO DONE *
+router.patch("/todos/:id/done", authMiddleware, async (req, res) => {
   try {
-    const todo = await Todo.findByIdAndUpdate(
-      req.params.id,
-      { doneAt: new Date() },
+    const todo = await Todo.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        userId: req.user.userId
+      },
+      {
+        completed: true,
+        completedAt: new Date()
+      },
       { new: true }
     );
 

@@ -11,6 +11,11 @@ const todoSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+    userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true
+  },
 
   createdAt: {
     type: Date,
@@ -20,7 +25,11 @@ const todoSchema = new mongoose.Schema({
   doneAt: {
     type: Date,
     default: null
-  }
+  },
+  completed: {
+  type: Boolean,
+  default: false
+}
 });
 
 const Todo = mongoose.model("Todo", todoSchema);
